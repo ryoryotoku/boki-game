@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>簿記2級 仕訳マスター</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap');
+        body {
+            font-family: 'Noto+Sans+JP', sans-serif;
+            background-color: #f8fafc;
+            /* iOSでのタップ時の青い枠を消す */
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* スマホ向けにスクロールを滑らかに */
+        .overflow-y-auto {
+            -webkit-overflow-scrolling: touch;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center bg-slate-50">
+
+    <div id="app" class="w-full max-w-md min-h-screen sm:min-h-0 sm:mt-8 bg-white sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+        <!-- Header -->
+        <div class="bg-indigo-700 p-6 text-white shrink-0">
+            <div class="flex justify-between items-center">
+                <h1 class="text-xl font-black italic tracking-wider">BOKI MASTER 2</h1>
+                <span class="text-[10px] bg-indigo-800 px-2 py-1 rounded border border-indigo-400">MOBILE TEST v1.2</span>
+            </div>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="w-full bg-slate-200 h-1">
+            <div id="progress" class="bg-yellow-400 h-1 transition-all duration-500" style="width: 0%"></div>
+        </div>
+
+        <!-- Main Content Area (Flexible) -->
+        <div class="flex-grow overflow-y-auto">
+            
+            <!-- Screen: Start -->
+            <div id="screen-start" class="p-8 text-center flex flex-col items-center justify-center min-h-[60vh]">
+                <div class="w-20 h-20 bg-indigo-50 rounded-3xl flex items-center justify-center text-4xl mb-6 shadow-inner">🎯</div>
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">簿記2級仕訳特訓</h2>
+                <p class="text-slate-500 text-sm mb-10 leading-relaxed">
+                    スマホで手軽に仕訳練習。<br>
+                    全問正解して合格を勝ち取りましょう！
+                </p>
+                <button onclick="startGame()" class="w-full bg-indigo-600 active:bg-indigo-800 text-white font-bold py-4 rounded-2xl shadow-lg shadow-indigo-100 transition-all">
+                    スタート
+                </button>
+            </div>
+
+            <!-- Screen: Game -->
+            <div id="screen-game" class="hidden p-5">
+                <div class="bg-slate-50 rounded-2xl p-4 mb-6 border border-slate-100 shadow-sm">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span id="q-label" class="bg-indigo-600 text-white text-[10px] font-bold px-2 py-0.5 rounded">Q1</span>
+                    </div>
+                    <p id="q-text" class="text-slate-800 text-sm font-bold leading-relaxed"></p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 mb-2 px-1">
+                    <p class="text-[10px] font-black text-indigo-500 uppercase">Debit (借方)</p>
+                    <p class="text-[10px] font-black text-rose-500 uppercase text-right">Credit (貸方)</p>
+                </div>
+
+                <div id="rows-container" class="space-y-4">
+                    <!-- Rows -->
+                </div>
+
+                <div class="mt-8 pb-8">
+                    <button onclick="checkAnswer()" class="w-full bg-slate-900 active:bg-black text-white font-bold py-4 rounded-2xl shadow-xl transition-all">
+                        回答する
+                    </button>
+                </div>
+            </div>
+
+            <!-- Screen: Result -->
+            <div id="screen-result" class="hidden p-8 text-center flex flex-col items-center justify-center min-h-[60vh]">
+                <h2 class="text-xl font-bold text-slate-400 uppercase tracking-widest mb-2">Final Score</h2>
+                <div class="text-7xl mb-4" id="res-emoji">🎉</div>
+                <p id="res-score" class="text-5xl font-black text-indigo-600 mb-8"></p>
+                <button onclick="resetApp()" class="w-full bg-slate-100 text-slate-600 font-bold py-4 rounded-2xl border border-slate-200">
+                    トップに戻る
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Feedback -->
+    <div id="modal" class="fixed inset-0 bg-slate-900/90 hidden flex items-end sm:items-center justify-center p-4 z-50 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-sm rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
+            <div id="modal-head" class="p-4 text-center text-white font-bold"></div>
+            <div class="p-6 overflow-y-auto">
+                <p class="text-[10px] font-black text-slate-400 mb-2 uppercase">Correct Answer</p>
+                <div id="modal-ans" class="text-xs bg-slate-50 p-3 rounded-xl border border-slate-100 mb-4 font-bold leading-relaxed"></div>
+                <p class="text-[10px] font-black text-indigo-500 mb-2 uppercase">Explanation</p>
+                <p id="modal-expl" class="text-xs text-slate-600 leading-relaxed"></p>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-100">
+                <button id="modal-next" class="w-full bg-indigo-600 text-white font-bold py-4 rounded-xl">次へ進む</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                text: "額面￥1,000,000の社債を、￥980,000で発行し、払込金は当座預金とした。なお、発行諸費用￥10,000は現金で支払った。",
+                ans: [
+                    {s:'l', a:'当座預金', v:980000}, {s:'l', a:'社債発行費', v:10000},
+                    {s:'r', a:'社債', v:980000}, {s:'r', a:'現金', v:10000}
+                ],
+                expl: "社債を割引発行した場合、貸方の社債は「発行価額」で記入します。発行諸費用は「社債発行費」として営業外費用に計上します。"
+            },
+            {
+                text: "備品（取得原価￥500,000、減価償却累計額￥350,000、間接法）を￥120,000で売却し、代金は翌月受け取ることとした。",
+                ans: [
+                    {s:'l', a:'備品減価償却累計額', v:350000}, {s:'l', a:'未収入金', v:120000}, {s:'l', a:'固定資産売却損', v:30000},
+                    {s:'r', a:'備品', v:500000}
+                ],
+                expl: "間接法では取得原価を貸方に、累計額を借方に記入して相殺します。帳簿価額(15万)と売却価額(12万)の差額が売却損です。"
+            },
+            {
+                text: "前期末に計上した修繕引当金￥80,000がある。当期、建物の修繕を行い、代金￥100,000を当座預金から支払った。",
+                ans: [
+                    {s:'l', a:'修繕引当金', v:80000}, {s:'l', a:'修繕費', v:20000},
+                    {s:'r', a:'当座預金', v:100000}
+                ],
+                expl: "引当金がある場合は優先的に取り崩します。不足分は「修繕費」として当期の費用とします。"
+            }
+        ];
+
+        const accounts = ['当座預金', '現金', '社債', '社債発行費', '備品', '備品減価償却累計額', '未収入金', '固定資産売却損', '修繕引当金', '修繕費'].sort();
+
+        let currentIdx = 0;
+        let score = 0;
+
+        function show(id) {
+            ['screen-start', 'screen-game', 'screen-result'].forEach(s => document.getElementById(s).classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function startGame() {
+            currentIdx = 0; score = 0;
+            show('screen-game');
+            loadQ();
+        }
+
+        function resetApp() { show('screen-start'); document.getElementById('progress').style.width = '0%'; }
+
+        function loadQ() {
+            const q = questions[currentIdx];
+            document.getElementById('q-label').innerText = `Q${currentIdx+1}`;
+            document.getElementById('q-text').innerText = q.text;
+            document.getElementById('progress').style.width = `${(currentIdx / questions.length) * 100}%`;
+            
+            const cont = document.getElementById('rows-container');
+            cont.innerHTML = '';
+            for(let i=0; i<3; i++) {
+                const row = document.createElement('div');
+                row.className = 'grid grid-cols-2 gap-3';
+                row.innerHTML = `
+                    <div class="space-y-1">
+                        <select id="l-a-${i}" class="w-full border border-slate-200 rounded-xl p-3 text-xs bg-white focus:ring-2 focus:ring-indigo-100 outline-none">
+                            <option value="">-- 科目 --</option>
+                            ${accounts.map(a => `<option value="${a}">${a}</option>`).join('')}
+                        </select>
+                        <input id="l-v-${i}" type="number" placeholder="金額" class="w-full border border-slate-200 rounded-xl p-3 text-xs outline-none">
+                    </div>
+                    <div class="space-y-1">
+                        <select id="r-a-${i}" class="w-full border border-slate-200 rounded-xl p-3 text-xs bg-white focus:ring-2 focus:ring-rose-100 outline-none text-right">
+                            <option value="">-- 科目 --</option>
+                            ${accounts.map(a => `<option value="${a}">${a}</option>`).join('')}
+                        </select>
+                        <input id="r-v-${i}" type="number" placeholder="金額" class="w-full border border-slate-200 rounded-xl p-3 text-xs outline-none text-right">
+                    </div>
+                `;
+                cont.appendChild(row);
+            }
+        }
+
+        function checkAnswer() {
+            const q = questions[currentIdx];
+            let user = [];
+            for(let i=0; i<3; i++) {
+                let la = document.getElementById(`l-a-${i}`).value, lv = parseInt(document.getElementById(`l-v-${i}`).value);
+                let ra = document.getElementById(`r-a-${i}`).value, rv = parseInt(document.getElementById(`r-v-${i}`).value);
+                if(la && lv) user.push({s:'l', a:la, v:lv});
+                if(ra && rv) user.push({s:'r', a:ra, v:rv});
+            }
+
+            const f = x => `${x.s}-${x.a}-${x.v}`;
+            const correctStr = q.ans.map(f).sort().join('|');
+            const userStr = user.map(f).sort().join('|');
+
+            const isCorrect = (correctStr === userStr);
+            if(isCorrect) score++;
+
+            const modal = document.getElementById('modal');
+            const head = document.getElementById('modal-head');
+            head.innerText = isCorrect ? "正解！" : "不正解...";
+            head.className = `p-4 text-center text-white font-bold ${isCorrect ? 'bg-emerald-500' : 'bg-rose-500'}`;
+            
+            document.getElementById('modal-ans').innerHTML = q.ans.map(x => `${x.s=='l'?'(借)':'(貸)'} ${x.a} ${x.v.toLocaleString()}`).join('<br>');
+            document.getElementById('modal-expl').innerText = q.expl;
+            
+            modal.classList.remove('hidden');
+            document.getElementById('modal-next').onclick = () => {
+                modal.classList.add('hidden');
+                currentIdx++;
+                if(currentIdx < questions.length) loadQ(); else showRes();
+            };
+        }
+
+        function showRes() {
+            show('screen-result');
+            document.getElementById('progress').style.width = '100%';
+            document.getElementById('res-score').innerText = `${score} / ${questions.length}`;
+        }
+    </script>
+</body>
+</html>
+
